@@ -20,3 +20,9 @@ Online Video BU, Tencent
 ## CodeVid-Bench
 
 [![Figure 4 from the paper. A timed video request, the constraint taxonomy, and benchmark statistics.](assets/codevid-bench.png)](https://codev-project.github.io/paper.pdf#page=7)
+
+## Release Checklist
+
+- [ ] Open-source CodeV-Harness
+- [ ] Release CodeVid-Bench
+- [ ] Open-source CodeV-Render
