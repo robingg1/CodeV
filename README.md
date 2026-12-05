@@ -6,9 +6,9 @@ Online Video BU, Tencent
 
 ## Demo
 
-[![Animated preview of the CodeV project film](assets/codev-demo.webp)](https://codev-project.github.io/promo/CodeV_Project_Film_Method_Figures.mp4)
+[![Animated preview of the CodeV project film](assets/method-figures-preview.webp)](https://codev-project.github.io/promo/CodeV_Project_Film_Method_Figures.mp4)
 
-[Watch the full film with sound](https://codev-project.github.io/promo/CodeV_Project_Film_Method_Figures.mp4) · [Explore the interactive examples](https://codev-project.github.io/#showcase)
+[Play the English project film with sound (1:03)](https://codev-project.github.io/promo/CodeV_Project_Film_Method_Figures.mp4) · [Explore the interactive examples](https://codev-project.github.io/#showcase)
 
 ## Features
 
