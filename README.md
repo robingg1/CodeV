@@ -6,7 +6,9 @@ Online Video BU, Tencent
 
 ## Demo
 
-https://github.com/user-attachments/assets/cac41e10-84a2-4fc6-98c0-0a82cb80afff
+[Watch the film directly](https://codev-project.github.io/promo/CodeV-Demo.mp4) · [Full HD](https://codev-project.github.io/promo/CodeV_Project_Film_Method_Figures.mp4)
+
+https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
 [Explore the interactive examples](https://codev-project.github.io/#showcase)
 
