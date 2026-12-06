@@ -21,13 +21,14 @@ https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
 ### Benchmark results
 
-![CodeVid-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/codevid-bench-scores.png)
+![CodeVid-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/codevid-bench-four-metrics.png)
 
 ![VGIF-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/vgif-bench-scores.png)
 
 Each dimension averages its three submetrics. Overall scores are reported in Tables 1 and 2.
 
-**Table 1. CodeVid-Bench results on 60 requests.** Higher is better for every metric. Bold marks the highest score in each row.
+<details>
+<summary>Table 1 · CodeVid-Bench detailed results (60 requests)</summary>
 
 | Dimension | Metric | MiniMax-H3 | Seedance 2.5 | CodeV-Render | CodeV |
 |---|---|---:|---:|---:|---:|
@@ -43,7 +44,10 @@ Each dimension averages its three submetrics. Overall scores are reported in Tab
 | Visual quality | Visual quality | 0.736 | **0.826** | 0.781 | 0.808 |
 | Overall | Overall score | 0.733 | 0.778 | 0.739 | **0.791** |
 
-**Table 2. VGIF-Bench results on 50 requests.**
+</details>
+
+<details>
+<summary>Table 2 · VGIF-Bench detailed results (50 requests)</summary>
 
 | Dimension | Metric | MiniMax-H3 | Seedance 2.5 | CodeV |
 |---|---|---:|---:|---:|
@@ -58,6 +62,8 @@ Each dimension averages its three submetrics. Overall scores are reported in Tab
 |  | Scene consistency rate | 0.938 | 0.976 | **0.978** |
 | Visual quality | Visual quality | **0.540** | 0.519 | 0.522 |
 | Overall | Overall score | 0.810 | 0.829 | **0.836** |
+
+</details>
 
 ## Release Checklist
 
