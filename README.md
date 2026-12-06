@@ -6,8 +6,6 @@ Online Video BU, Tencent
 
 ## Demo
 
-[Watch the film directly](https://codev-project.github.io/promo/CodeV-Demo.mp4) · [Full HD](https://codev-project.github.io/promo/CodeV_Project_Film_Method_Figures.mp4)
-
 https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
 ## Features
@@ -23,7 +21,11 @@ https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
 ### Benchmark results
 
-![CodeVid-Bench and VGIF-Bench scores for MiniMax-H3, Seedance 2.5 and CodeV. Each row compares the same metric on both benchmarks.](assets/codevid-bench-scores.png)
+![CodeVid-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/codevid-bench-scores.png)
+
+![VGIF-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/vgif-bench-scores.png)
+
+Each dimension averages its three submetrics. Overall scores are reported in Tables 1 and 2.
 
 **Table 1. CodeVid-Bench results on 60 requests.** Higher is better for every metric. Bold marks the highest score in each row.
 
