@@ -30,9 +30,9 @@ https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
 ### Benchmark results
 
-![CodeVid-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/codevid-bench-four-metrics.png)
+![CodeVid-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/codevid-bench-scores-white.png)
 
-![VGIF-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/vgif-bench-scores.png)
+![VGIF-Bench: constraint satisfaction, motion quality, scene-state consistency and overall score.](assets/vgif-bench-scores-white.png)
 
 Each dimension averages its three submetrics. Overall scores are reported in Tables 1 and 2.
 
