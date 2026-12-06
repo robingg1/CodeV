@@ -10,18 +10,36 @@ Online Video BU, Tencent
 
 https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
-[Explore the interactive examples](https://codev-project.github.io/#showcase)
-
 ## Features
 
-[![CodeV system overview showing proxy generation via agentic coding and generalized proxy rendering.](assets/codev-overview.png)](https://codev-project.github.io/paper.pdf#page=4)
+![CodeV system overview showing proxy generation via agentic coding and generalized proxy rendering.](assets/codev-overview.png)
 
-- **CodeV-Harness** plans the shot, binds motion to characters, builds the proxy, and revises it after verification. [Watch the six-step walkthrough](https://codev-project.github.io/#proxy-build)
-- **CodeV-Render** uses the proxy to guide the final video across different levels of geometric detail. [Explore the rendering examples](https://codev-project.github.io/#renderer)
+- **CodeV-Harness** plans the shot, binds motion to characters, builds the proxy, and revises it after verification.
+- **CodeV-Render** uses the proxy to guide the final video across different levels of geometric detail.
 
 ## CodeVid-Bench
 
-[![Figure 4 from the paper. A timed video request, the constraint taxonomy, and benchmark statistics.](assets/codevid-bench.png)](https://codev-project.github.io/paper.pdf#page=7)
+![Figure 4 from the paper. A timed video request, the constraint taxonomy, and benchmark statistics.](assets/codevid-bench.png)
+
+### Results on 60 requests
+
+![CodeVid-Bench dimension scores and overall score for all four methods. The score axis starts at 0.60.](assets/codevid-bench-scores.png)
+
+**Table 1. Full CodeVid-Bench results.** Higher is better for every metric. Bold marks the highest score in each row.
+
+| Dimension | Metric | MiniMax-H3 | Seedance 2.5 | CodeV-Render | CodeV |
+|---|---|---:|---:|---:|---:|
+| Constraint satisfaction | Action accuracy | 0.799 | 0.819 | 0.775 | **0.870** |
+|  | Camera accuracy | 0.813 | 0.847 | 0.826 | **0.891** |
+|  | Instruction following | 0.610 | 0.712 | 0.645 | **0.764** |
+| Motion quality | Action completeness | 0.760 | 0.759 | 0.725 | **0.799** |
+|  | Body integrity | 0.964 | **0.974** | 0.961 | 0.957 |
+|  | Motion naturalness | 0.694 | **0.735** | 0.676 | 0.733 |
+| Scene-state consistency | Environment consistency | 0.787 | **0.835** | 0.792 | 0.831 |
+|  | State-change persistence | 0.685 | 0.673 | 0.670 | **0.693** |
+|  | Scene consistency rate | 0.167 | 0.283 | 0.183 | **0.300** |
+| Visual quality | Visual quality | 0.736 | **0.826** | 0.781 | 0.808 |
+| Overall | Overall score | 0.733 | 0.778 | 0.739 | **0.791** |
 
 ## Release Checklist
 
