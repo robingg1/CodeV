@@ -21,11 +21,11 @@ https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
 ![Figure 4 from the paper. A timed video request, the constraint taxonomy, and benchmark statistics.](assets/codevid-bench.png)
 
-### Results on 60 requests
+### Benchmark results
 
-![CodeVid-Bench dimension scores and overall score for all four methods. The score axis starts at 0.60.](assets/codevid-bench-scores.png)
+![CodeVid-Bench and VGIF-Bench scores for MiniMax-H3, Seedance 2.5 and CodeV. Each row compares the same metric on both benchmarks.](assets/codevid-bench-scores.png)
 
-**Table 1. Full CodeVid-Bench results.** Higher is better for every metric. Bold marks the highest score in each row.
+**Table 1. CodeVid-Bench results on 60 requests.** Higher is better for every metric. Bold marks the highest score in each row.
 
 | Dimension | Metric | MiniMax-H3 | Seedance 2.5 | CodeV-Render | CodeV |
 |---|---|---:|---:|---:|---:|
@@ -40,6 +40,22 @@ https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 |  | Scene consistency rate | 0.167 | 0.283 | 0.183 | **0.300** |
 | Visual quality | Visual quality | 0.736 | **0.826** | 0.781 | 0.808 |
 | Overall | Overall score | 0.733 | 0.778 | 0.739 | **0.791** |
+
+**Table 2. VGIF-Bench results on 50 requests.**
+
+| Dimension | Metric | MiniMax-H3 | Seedance 2.5 | CodeV |
+|---|---|---:|---:|---:|
+| Constraint satisfaction | Action accuracy | 0.823 | 0.855 | **0.899** |
+|  | Camera accuracy | 0.938 | **1.000** | **1.000** |
+|  | Instruction following | 0.809 | 0.813 | **0.868** |
+| Motion quality | Action completeness | 0.902 | 0.903 | **0.910** |
+|  | Body integrity | 0.960 | **0.996** | 0.984 |
+|  | Motion naturalness | 0.879 | **0.958** | 0.899 |
+| Scene-state consistency | Environment consistency | 0.946 | 0.967 | **0.978** |
+|  | State-change persistence | 0.890 | 0.935 | **0.960** |
+|  | Scene consistency rate | 0.938 | 0.976 | **0.978** |
+| Visual quality | Visual quality | **0.540** | 0.519 | 0.522 |
+| Overall | Overall score | 0.810 | 0.829 | **0.836** |
 
 ## Release Checklist
 
