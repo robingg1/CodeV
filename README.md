@@ -6,7 +6,7 @@ Online Video BU, Tencent
 
 ## Demo
 
-https://github.com/user-attachments/assets/74ec9557-7249-4c2e-8698-774bcec3b7cb
+https://github.com/user-attachments/assets/cac41e10-84a2-4fc6-98c0-0a82cb80afff
 
 [Explore the interactive examples](https://codev-project.github.io/#showcase)
 
