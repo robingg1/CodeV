@@ -13,7 +13,15 @@
   <a href="https://codev-project.github.io/#results"><img src="https://img.shields.io/badge/CodeV--Bench-256849?style=for-the-badge" alt="CodeV-Bench"></a>
 </p>
 
-## Demo
+<p align="center">
+  Longbin Ji<sup>*</sup>, Wenxue Li<sup>*</sup>, Kaifei Wang<sup>*</sup>, Yujia Zhang<sup>*</sup>, Jiaqi Xu,<br>
+  Songlian Li, Xiaodi Li, Le Wang, Quande Liu<sup>†</sup>, Xi Chen
+</p>
+
+<p align="center">
+  <strong>Online Video BU, Tencent</strong><br>
+  <sub>* Equal contribution · † Corresponding author</sub>
+</p>
 
 https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
 
