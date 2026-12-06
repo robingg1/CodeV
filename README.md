@@ -1,8 +1,17 @@
-# CodeV: Taming Video Generation via Agentic Coding
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/codev-wordmark-dark.svg">
+    <img src="assets/codev-wordmark-light.svg" alt="CodeV" width="300">
+  </picture>
+</p>
 
-[![HomePage](https://img.shields.io/badge/HomePage-175E91?style=for-the-badge)](https://codev-project.github.io/) [![Paper](https://img.shields.io/badge/Paper-A04C0B?style=for-the-badge)](https://codev-project.github.io/paper.pdf) [![CodeV-Bench](https://img.shields.io/badge/CodeV--Bench-256849?style=for-the-badge)](https://codev-project.github.io/#results)
+<h1 align="center">Taming Video Generation via Agentic Coding</h1>
 
-Online Video BU, Tencent
+<p align="center">
+  <a href="https://codev-project.github.io/"><img src="https://img.shields.io/badge/HomePage-175E91?style=for-the-badge" alt="HomePage"></a>
+  <a href="https://codev-project.github.io/paper.pdf"><img src="https://img.shields.io/badge/Paper-A04C0B?style=for-the-badge" alt="Paper"></a>
+  <a href="https://codev-project.github.io/#results"><img src="https://img.shields.io/badge/CodeV--Bench-256849?style=for-the-badge" alt="CodeV-Bench"></a>
+</p>
 
 ## Demo
 
