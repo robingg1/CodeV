@@ -1,0 +1,38 @@
+[project]
+name = "pvgharness"
+version = "0.1.0"
+description = "Programmable white-model previs harness (agno): Director → Coder → Artist → Verifier"
+requires-python = ">=3.11"
+dependencies = [
+  "agno",
+  "numpy",
+  "pillow",
+  "imageio-ffmpeg",
+  "pydantic>=2",
+  "sqlalchemy[asyncio]",
+  "aiosqlite",
+  "httpx",
+]
+
+[project.optional-dependencies]
+codebuddy = ["codebuddy-agent-sdk>=0.3.274"]
+openai = ["openai"]
+anthropic = ["anthropic"]
+google = ["google-genai"]
+dev = ["pytest"]
+
+[project.scripts]
+pvg = "pvgharness.cli:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pvgharness*", "proxy_scene"]   # proxy_scene = vendored code_world_model core (proxy_scene/VENDORED.md)
+
+[tool.setuptools.package-data]
+pvgharness = ["agents/prompts/*.md", "render/*/api.md", "render/scene_dsl/astra/*.md", "render/threejs/*.mjs", "render/threejs/*.js", "render/threejs/*.json", "render/threejs/*.html", "render/threejs/kit/*.js", "render/threejs/dsl_api.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,13 @@
+TARGET LENGTH: 15.000 s = 360 frames @ 24 fps (the whole clip must be exactly 360 frames; the last shot runs to 15.000 s).
+TARGET RESOLUTION: 1280×720 (DSL: preview_resolution [1280, 720]; the aspect sets the vertical field of view).
+REFERENCE PICTURES: <Picture N> = attached image N, N = 1..1.
+White-model previs: blocking, body masses, props, layout, action and cameras only; sound, dialogue audio and facial expressions are not rendered (dialogue tells who speaks / looks where).
+
+用户原始需求（user_prompt）:
+Create a 15-second 16:9 cinematic four-act scene. Picture 1 is the user-supplied blocking diagram. Use it for spatial layout, route and shot order. North: trophies. Zhou seated north of Go table facing south throughout. West: Qian on sofa beside tea table until move 3. Southeast: payment counter. South: entrance. Meng uses counter and guest chair south of board.
+Act 1: C1 establish, C4 reverse, C2 side: Meng enters south with takeout, leaves bag on southeast counter, returns to door. Zhou and Qian stay seated.
+Act 2: C2 to C4 reverse: Qian teases from sofa. Meng turns back, places helmet on counter, sits in guest chair, hand poised above board.
+Act 3: C3 board insert: Meng places one white stone. Zhou leans in, looks up; Qian rises and walks from west sofa to table.
+Act 4: C4 reverse then C1: Meng stands, collects helmet and bag at counter, exits south. Door closes. Zhou and Qian watch board. Payment sign stays upright.
+Look: Nighttime neighborhood Go club, warm practical lights, elderly Zhou in slate jacket, courier Meng in yellow, older Qian in brown. Keep landmarks, screen geography and props consistent across cuts. End each act on its specified action. Show the filmed scene full screen.
+

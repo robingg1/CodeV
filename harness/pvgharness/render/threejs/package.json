@@ -1,0 +1,10 @@
+{
+  "name": "pvg-threejs-backend",
+  "private": true,
+  "type": "module",
+  "description": "three.js render backend for pvgharness (headless Chromium via Playwright)",
+  "dependencies": {
+    "three": "0.186.1",
+    "playwright": "1.64.0"
+  }
+}

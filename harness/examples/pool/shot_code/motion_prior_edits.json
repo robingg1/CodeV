@@ -1,0 +1,20 @@
+{
+  "knobs": {
+    "A1_06": {"tempo": 1.0, "amplitude": 1.0, "start": 2.73, "ease_in": 0.4},
+    "A1_07": {"tempo": 1.0, "amplitude": 1.0, "start": 3.48}
+  },
+  "edits": [
+    {"actor_id": "A1", "motion_id": "A1_06", "interval_s": [2.73, 3.48], "mode": "replace",
+     "joints": ["spine", "spine2", "chest", "neck", "head", "l_collar", "r_collar",
+                "r_shoulder", "r_elbow", "r_wrist", "l_shoulder", "l_elbow", "l_wrist",
+                "l_hip", "l_knee", "l_ankle", "l_toe", "r_hip", "r_knee", "r_ankle", "r_toe"],
+     "basis": "contact_target",
+     "reason": "the clip was generated without a cue or table: it crouches with both knees ~85 deg, turns the head 45 deg off the line and sways the hands together. The take needs the chin over the cue line, the left bridge hand planted on the rail and the right palm driving the cue tip along the white->red line (two practice strokes, ONE contact at 3.60 s, follow-through 0.02 m); the authored stance keeps the clip's rhythm (slow backswing 0.45 s, pendulum forward stroke 0.15 s, pause, straight withdraw) with a still torso as in a real cue action"},
+    {"actor_id": "A1", "motion_id": "A1_07", "interval_s": [3.48, 4.6], "mode": "replace",
+     "joints": ["spine", "spine2", "chest", "neck", "head", "l_collar", "r_collar",
+                "r_shoulder", "r_elbow", "r_wrist", "l_shoulder", "l_elbow", "l_wrist",
+                "l_hip", "l_knee", "l_ankle", "l_toe", "r_hip", "r_knee", "r_ankle", "r_toe"],
+     "basis": "contact_target",
+     "reason": "withdraw the cue straight back 0.30 m along the line with the bridge hand planted on the rail and the body staying down in the same stance"}
+  ]
+}

@@ -1,0 +1,18 @@
+TARGET LENGTH: 15.000 s = 360 frames @ 24 fps (the whole clip must be exactly 360 frames; the last shot runs to 15.000 s).
+TARGET RESOLUTION: 1344×768 (DSL: preview_resolution [1344, 768]; the aspect sets the vertical field of view).
+REFERENCE PICTURES: <Picture N> = attached image N, N = 1..2.
+White-model previs: blocking, body masses, props, layout, action and cameras only; sound, dialogue audio and facial expressions are not rendered (dialogue tells who speaks / looks where).
+
+用户原始需求（user_prompt）:
+参考图说明：<Picture 1> 为本场动作和摄影机调度图，<Picture 2> 为外观和场景参考。
+写实台球游戏，15秒；一名深色马甲成年球员，墨绿球台，仅白母球、红球、黑八三颗。0–3秒第三人称右肩后方，看见前景球员、架杆手和远端右下角袋；球员沿白球到红球的直线做两次短试杆，杆尖与白球保持间隙，三球完全静止。3–4秒后手回抽再顺杆送出，杆尖只碰白球一次。4–6秒在白球已经滚动时做游戏式镜头切换，从肩后切到贴近台面的跟球视角；匹配切点前后白球的位置、速度和方向。白撞红，红才起动，白球减速偏开。6–9秒跟红球撞上侧库边，再按反射方向斜返；黑八保持静止。9–12秒红碰黑，黑八滚向右下角袋；镜头连续抬高到斜俯全桌。12–15秒黑八落袋，留住桌面只剩红、白两球的末态。所有运动在台呢平面，摩擦减速，各次接触各有一声独立短响。
+
+镜头（user_prompt 段落，按序号）:
+| k | 时间 (s) | 景别 / 运动 | focal mm | f-stop | shutter | WB K | 结尾衔接 |
+|---|---|---|---|---|---|---|---|
+| 1 | 0–3 | -，第三人称右肩后方，看见前景球员、架杆手和远端右下角袋；球员沿白球到红球的直线做两次短试杆，杆尖与白球保持间隙，三球完全静止 | - | - | - | - | - |
+| 2 | 3–4 | -，后手回抽再顺杆送出，杆尖只碰白球一次 | - | - | - | - | - |
+| 3 | 4–6 | -，在白球已经滚动时做游戏式镜头切换，从肩后切到贴近台面的跟球视角；匹配切点前后白球的位置、速度和方向。白撞红，红才起动，白球减速偏开 | - | - | - | - | - |
+| 4 | 6–9 | -，跟红球撞上侧库边，再按反射方向斜返；黑八保持静止 | - | - | - | - | - |
+| 5 | 9–12 | -，红碰黑，黑八滚向右下角袋；镜头连续抬高到斜俯全桌 | - | - | - | - | - |
+| 6 | 12–15 | -，黑八落袋，留住桌面只剩红、白两球的末态。所有运动在台呢平面，摩擦减速，各次接触各有一声独立短响 | - | - | - | - | - |

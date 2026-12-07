@@ -1,0 +1,21 @@
+TARGET LENGTH: 10.000 s = 240 frames @ 24 fps (the whole clip must be exactly 240 frames; the last shot runs to 10.000 s).
+TARGET RESOLUTION: 1344×768 (DSL: preview_resolution [1344, 768]; the aspect sets the vertical field of view).
+REFERENCE PICTURES: <Picture N> = attached image N, N = 1..2.
+White-model previs: blocking, body masses, props, layout, action and cameras only; sound, dialogue audio and facial expressions are not rendered (dialogue tells who speaks / looks where).
+
+用户原始需求（user_prompt）:
+参考图说明：<Picture 1> 空间调度图；<Picture 2> 人物／道具与环境参考图。图 1 给出空间关系、走位和机位，图 2 给出主体外观和环境。调度标记只作参考，成片保持干净。
+场景：夜间红土色街头五人制场地、青色铁网，橙衣持球者、蓝衣防守者，白球。低位斜侧跟移，双脚完整入镜。
+连续时间安排：0–2秒，橙衣右脚脚底踩住向前滚动的球，向后拉半步。2–4秒，以左肩虚晃，用右脚内侧把球沿中央推出。4–6秒，球单独穿过蓝衣双腿，橙衣从蓝衣左外侧绕行。6–10秒，在蓝衣身后重新追上球并向边线带出。
+核心要求：球走中路、人走外侧；过人前后是同一颗白球；重新控球发生在防守者身后。
+画幅横屏，24fps，画面无字幕与水印。
+
+镜头（user_prompt 段落，按序号）:
+| k | 时间 (s) | 景别 / 运动 | focal mm | f-stop | shutter | WB K | 结尾衔接 |
+|---|---|---|---|---|---|---|---|
+| 1 | 0–2 | -，，橙衣右脚脚底踩住向前滚动的球，向后拉半步 | - | - | - | - | - |
+| 2 | 2–4 | -，，以左肩虚晃，用右脚内侧把球沿中央推出 | - | - | - | - | - |
+| 3 | 4–6 | -，，球单独穿过蓝衣双腿，橙衣从蓝衣左外侧绕行 | - | - | - | - | - |
+| 4 | 6–10 | -，，在蓝衣身后重新追上球并向边线带出。
+核心要求：球走中路、人走外侧；过人前后是同一颗白球；重新控球发生在防守者身后。
+画幅横屏，24fps，画面无字幕与水印 | - | - | - | - | - |
