@@ -15,7 +15,7 @@
 
 <p align="center"><strong>Online Video BU, Tencent</strong></p>
 
-https://github.com/user-attachments/assets/d96dd3e0-c874-4502-9854-ebfafc2f533b
+https://github.com/user-attachments/assets/fe74da08-b274-420c-8ffa-44b70d7e7841
 
 ## Features
 
