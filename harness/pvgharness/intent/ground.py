@@ -219,6 +219,37 @@ def hold_reasons(prod, ir_report: Optional[dict] = None) -> List[str]:
 AGENT_FAILURES = ("inputs_unreadable", "vision_off", "backend_no_images", "agent_error", "no_accepted_submission")
 
 
+HOLD_MODES = ("hold", "advise_if_visual_ok")
+# Grounding bookkeeping holds that do not override a fresh visual+L0 approval under hold_mode="advise_if_visual_ok"
+VISUAL_OVERRIDABLE_PREFIXES = ("grounding_open:", "intent_coverage:", "grounding_gate:", "grounding_unbound:",
+                               "grounding_sidecar:")
+
+
+def hold_mode() -> str:
+    """[ref_grounder].hold_mode / PVG_GROUNDER_HOLD_MODE: "auto" = "advise_if_visual_ok" under
+    [motion_prior_v2] or [checks].authority="coder", else "hold" | "hold" (every hold reason vetoes) |
+    "advise_if_visual_ok" (grounding bookkeeping holds become advisories when the take already passed L0 and
+    received a fresh visual approval from the Verifier)."""
+    from .. import config
+    from ..checks.authority import coder_mode
+
+    raw = str(config.setting("ref_grounder", "hold_mode", "auto", "PVG_GROUNDER_HOLD_MODE")).strip().lower()
+    if raw in HOLD_MODES:
+        return raw
+    return "advise_if_visual_ok" if (config.motion_prior_v2() or coder_mode()) else "hold"
+
+
+def split_visual_overridable(reasons: List[str]) -> tuple:
+    """-> (hard_holds, overridable_holds) for hold_mode='advise_if_visual_ok'."""
+    hard, soft = [], []
+    for r in reasons:
+        if str(r).startswith(VISUAL_OVERRIDABLE_PREFIXES):
+            soft.append(r)
+        else:
+            hard.append(r)
+    return hard, soft
+
+
 def unavailable_holds(reason: Optional[str]) -> bool:
     """[ref_grounder].unavailable / PVG_GROUNDER_UNAVAILABLE: "advise" (default) = an agent failure is reported, not
     a veto | "hold" = every unavailable grounding vetoes (the pre-2026-10-29 rule)."""

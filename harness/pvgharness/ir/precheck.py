@@ -113,14 +113,9 @@ def _host_seed(p, dst: Path) -> None:
     if getattr(p, "hy_motion_enabled", False):
         from ..motion import reference
 
-        import shutil
-
-        reference.sync_code(p)                       # host-owned copies into code_dir, then into the probe dir
-        code = Path(p.code_dir)
-        if (code / "motion_prior.py").exists():
-            shutil.copy2(code / "motion_prior.py", dst / "motion_prior.py")
-        if (code / reference.CURVES_DIR).is_dir():
-            shutil.copytree(code / reference.CURVES_DIR, dst / reference.CURVES_DIR, dirs_exist_ok=True)
+        # Write host-owned motion_prior copies directly into the throwaway probe dir so a parallel
+        # precheck never mutates p.code_dir while the Coder is working on round 1.
+        reference.sync_code(p, code_dir=dst)
         if reference.seed_start() and reference.load_cards(p):
             e = dst / "make_spec.py"
             e.write_text(reference.seed_entry(p, e.read_text()))

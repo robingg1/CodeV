@@ -28,9 +28,11 @@ def main():
         build_scene(example, scene)
         subprocess.run([sys.executable, str(ENGINE / "dsl_bake.py"), "--scene",
                         str(scene), "--out", tmp], env=env, check=True)
+        gl = os.environ.get("PVG_THREEJS_GL", "auto").strip() or "auto"
+        workers = os.environ.get("PVG_THREEJS_WORKERS", "1").strip() or "1"
         subprocess.run(["node", str(ENGINE / "runner.mjs"), "--code", str(example),
-                        "--out", tmp, "--dsl", str(work / "dsl"), "--gl", "swiftshader",
-                        "--workers", "2"], check=True)
+                        "--out", tmp, "--dsl", str(work / "dsl"), "--gl", gl,
+                        "--workers", workers], check=True)
         meta = json.loads((work / "dsl/meta.json").read_text())
         if len(list((work / "frames").glob("*.png"))) != meta["nframes"]:
             raise RuntimeError("Renderer returned an incomplete frame sequence")

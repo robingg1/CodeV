@@ -122,9 +122,12 @@ try {
   browser = await launch(mode);
   if (!DRY) {
     let r = await glRenderer(browser);
-    if (GL === 'auto' && (!r || /swiftshader|llvmpipe/i.test(r))) {
-      log(`[pvg] GPU WebGL unavailable (${r}); falling back to SwiftShader`);
+    const isSoftware = !r || /swiftshader|llvmpipe/i.test(r);
+    if (GL === 'auto' && isSoftware) {
+      log(`[pvg] WARNING: GPU WebGL unavailable (${r}); falling back to SwiftShader (CPU rendering)`);
       await browser.close(); mode = 'swiftshader'; browser = await launch(mode); r = await glRenderer(browser);
+    } else if (GL === 'gpu' && isSoftware) {
+      throw new Error(`PVG_THREEJS_GL=gpu requested, but Chromium resolved software WebGL (${r})`);
     }
     if (!r) throw new Error('WebGL2 is not available in headless Chromium');
     status.gl = `${mode}: ${r}`;

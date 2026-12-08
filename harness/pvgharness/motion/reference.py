@@ -1344,9 +1344,9 @@ def apply(p, base: dict, routes: dict, cfg=None, log=None) -> tuple:
 
 
 # --------------------------------------------------------------------------- shot_code
-def sync_code(p) -> None:
+def sync_code(p, code_dir: Path | None = None) -> None:
     """Host-owned copies in shot_code/: motion_prior/<id>.json (card + curve) and motion_prior.py."""
-    code = p.code_dir
+    code = Path(code_dir) if code_dir is not None else p.code_dir
     cdir = code / CURVES_DIR
     ids = load_index(p)
     if not ids:

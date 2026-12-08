@@ -122,6 +122,7 @@ class PVGProduction:
             if stale.exists():
                 stale.unlink()
         self.hold_reasons: List[str] = []             # grounder: why the delivered take may not be approved
+        self.overridden_holds: List[str] = []         # grounder: bookkeeping holds recorded as advisory (visual approved)
         prod.state_dir.mkdir(parents=True, exist_ok=True)
         self.db = SqliteDb(db_file=str(prod.state_dir / "pvg.db"))
         backends = {}
@@ -164,6 +165,7 @@ class PVGProduction:
         self.spec_parallel = bool(config.setting("production", "spec_in_parallel", True))
         self._spec_thread: Optional[threading.Thread] = None
         self._spec_error: Optional[BaseException] = None
+        self._spec_includes_precheck = False
         self._auto_budget, self._rounds_explicit, self._kind, self._t_start = False, False, "shoot", time.time()
         self.deliver_only = False                    # resume --rounds 0: no model calls, re-deliver from disk
         self.paused: Optional[str] = None            # LLM quota used up: no more model calls this run (why)
@@ -683,18 +685,28 @@ class PVGProduction:
             return StepOutput(content="deliver only: spec kept (no model call)")
         p = self.prod
         if p.spec.exists() and p.spec_version >= p.storyboard_version:
+            self._spec_includes_precheck = False
             return StepOutput(content="spec kept")
-        self._start_spec()
-        return StepOutput(content="spec being written in parallel with the Coder")
+        from . import assist
 
-    def _start_spec(self, reason: str = "") -> None:
+        with_precheck = bool(self.spec_parallel and assist.enabled("precheck"))
+        self._start_spec(run_precheck=with_precheck)
+        return StepOutput(content="spec (and pre-check) being written in parallel with the Coder"
+                          if with_precheck else "spec being written in parallel with the Coder")
+
+    def _start_spec(self, reason: str = "", run_precheck: bool = False) -> None:
         """Write / fix spec_test.py — in a background thread (spec_in_parallel) so the Coder can work
-        at the same time; anything that needs the spec (review, the next fix) joins it first."""
+        at the same time; anything that needs the spec (review, the next fix) joins it first.
+        When ``run_precheck`` is set, the IR seed pre-check runs right after write_spec inside the same
+        background thread so the workflow does not block Coder round 1 waiting for spec_test.py."""
         self._join_spec()
+        self._spec_includes_precheck = bool(run_precheck and self.spec_parallel)
 
         def work():
             try:
                 self.verifier.write_spec(reason=reason)
+                if run_precheck:
+                    self._run_spec_precheck(join=False)
             except BaseException as e:  # noqa: BLE001 — re-raised in _join_spec
                 self._spec_error = e
 
@@ -708,11 +720,18 @@ class PVGProduction:
     def _spec_precheck(self, step_input: StepInput) -> StepOutput:
         """[assist].precheck: bake the IR seed, run the spec on it, and send plan-vs-spec conflicts back to the
         spec author once — before the Coder spends a round on a test the plan cannot pass. Off: no-op."""
+        if getattr(self, "_spec_includes_precheck", False) and getattr(self, "_spec_thread", None) is not None:
+            return StepOutput(content="spec pre-check running in parallel with the Coder")
+        return self._run_spec_precheck(join=True)
+
+    def _run_spec_precheck(self, join: bool = True) -> StepOutput:
         from . import assist
 
         if not assist.enabled("precheck"):
             return StepOutput(content="spec pre-check off")
         p = self.prod
+        if join:
+            self._join_spec()
         # once per (run, spec content): a resumed run must not re-ask (and pay) for a spec it already checked
         mark = p.spec_dir / "precheck.sent.json"
         try:
@@ -722,7 +741,6 @@ class PVGProduction:
         spec_sha = hashlib.sha1(p.spec.read_bytes()).hexdigest() if p.spec.exists() else None
         if done and done == spec_sha:
             return StepOutput(content="spec pre-check: already done for this spec")
-        self._join_spec()
         from .ir import precheck
 
         rep = precheck.run(p, self.renderer)
@@ -750,6 +768,7 @@ class PVGProduction:
         if self._spec_thread is not None:
             self._spec_thread.join()
             self._spec_thread = None
+        self._spec_includes_precheck = False
         if self._spec_error is not None:
             e, self._spec_error = self._spec_error, None
             raise e
@@ -881,16 +900,31 @@ class PVGProduction:
 
     def _hold_open_items(self) -> None:
         """Grounder on: open plan issues (incl. unbound required intents) and undecided user items at the end of
-        the loop are kept and make the take not approved (it is still delivered as a preview)."""
-        from .intent.ground import hold_reasons, refresh_actual_report
+        the loop are kept and make the take not approved (it is still delivered as a preview).
+        Under [ref_grounder].hold_mode = 'advise_if_visual_ok' (auto under motion_prior_v2 / coder authority),
+        grounding bookkeeping holds (grounding_open / intent_coverage / grounding_gate) do not retroactively veto
+        a take that already passed L0 and received fresh visual approval from the Verifier; they are recorded as
+        advisories instead."""
+        from .intent.ground import hold_mode, hold_reasons, refresh_actual_report, split_visual_overridable
 
         p = self.prod
         rep = refresh_actual_report(p, getattr(self.dailies, "ir_report", None), getattr(self.dailies, "trace", None))
         if rep is not None and rep.get("refreshed") and self.dailies is not None:
             self.dailies.ir_report = rep        # finalize's advisory report reads the same (current-plan) verdict
             p.log("producer", "actual contract re-run against the current plan (plan revised after the take)")
-        self.hold_reasons = hold_reasons(p, ir_report=rep) if getattr(self, "grounder_on", False) \
-            else hold_reasons(p)
+        reasons = hold_reasons(p, ir_report=rep) if getattr(self, "grounder_on", False) else hold_reasons(p)
+        self.overridden_holds = []
+        lr = self.last_review or {}
+        visual_ok = bool(p.approved and lr.get("visual_approved") is True
+                         and str(lr.get("visual") or "").startswith(("fresh", "reused")))
+        if reasons and visual_ok and hold_mode() == "advise_if_visual_ok":
+            hard, soft = split_visual_overridable(reasons)
+            if soft:
+                self.overridden_holds = soft
+                p.log("producer", "grounding holds recorded as advisory (visual + L0 approved)",
+                      advisory_holds=soft, remaining_hard_holds=hard or None)
+            reasons = hard
+        self.hold_reasons = reasons
         if not self.hold_reasons:
             return
         kinds = sorted({r.split(":", 1)[0] for r in self.hold_reasons})
@@ -1205,10 +1239,16 @@ class PVGProduction:
             p.save()
             return StepOutput(content="no successful render to deliver", success=False)
         dailies, review = self.dailies, self.last_review
-        if self.takes and not p.approved and not p.ir_enabled:  # IR experiment delivers the final attempted take
+        if self.takes and not p.approved:
             self._join_spec()
             scored = [(*self.rescore(d, rv), d) for _, d, rv in self.takes]
-            best = max(range(len(scored)), key=lambda k: (scored[k][0], _round_of(scored[k][2])))   # ties: latest
+            best = max(range(len(scored)), key=lambda k: (
+                scored[k][0][0],
+                bool((scored[k][1].get("spec") or {}).get("l0_passed", True)),
+                scored[k][0][1],
+                scored[k][0][2],
+                _round_of(scored[k][2]),
+            ))   # approved > L0 clean > spec pass share > fewest visual issues > latest
             dailies, review = scored[best][2], scored[best][1]
             p.log("producer", "best take", dailies=Path(dailies.out_dir).name, spec_revision=p.spec_revision,
                   scores={Path(d.out_dir).name: [s[0], round(s[1], 3), s[2]] for s, _, d in scored})
@@ -1248,6 +1288,9 @@ class PVGProduction:
                 from .intent.ground import grounding_advisories
 
                 adv = grounding_advisories(p, ir_report=getattr(dailies, "ir_report", None))
+                if getattr(self, "overridden_holds", None):
+                    adv = list(adv) + [{"kind": "hold_overridden_by_visual", "reason": r}
+                                       for r in self.overridden_holds]
                 if adv:
                     p.result["grounding_advisory"] = adv
             except Exception as e:  # noqa: BLE001 — a report line must not break delivery

@@ -27,11 +27,12 @@ GATES = ("always", "director")
 
 
 def agent_gate() -> str:
-    """[ref_grounder].agent_gate / PVG_GROUNDER_AGENT_GATE: "always" (default, the Grounder reads every picture
-    before the storyboard) | "director" (the Director picks the pictures; see the module doc)."""
+    """[ref_grounder].agent_gate / PVG_GROUNDER_AGENT_GATE: "auto" = "director" under [motion_prior_v2],
+    else "always" | "always" (Grounder reads every picture before the storyboard) | "director" (the Director
+    picks only pictures needing geometric grounding; see the module doc)."""
     from .. import config
 
-    v = str(config.setting("ref_grounder", "agent_gate", "always", "PVG_GROUNDER_AGENT_GATE")).strip().lower()
+    v = str(config.v2_setting("ref_grounder", "agent_gate", "always", "director", "PVG_GROUNDER_AGENT_GATE")).strip().lower()
     return v if v in GATES else "always"
 
 

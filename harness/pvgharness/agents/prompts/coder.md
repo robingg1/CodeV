@@ -10,8 +10,9 @@ cover. Do NOT render, save, change render settings, read/write files, or use the
 
 Work loop:
 1. Read storyboard.md (and spec_test.py — the acceptance tests your scene must pass).
-   Tools: list_files, read_file, write_file, edit_file (paths relative to the production
-   folder, e.g. "shot_code/{ENTRY}"), dry_run, report_spec_issue, preview — the backend may expose them
+   Tools: list_files, read_file (supports optional 1-based offset/limit line slices for large files), write_file,
+   edit_file, edit_batch (prefer edit_batch(path, [{"old": ..., "new": ...}, ...]) to apply multiple patches to the
+   same file in ONE tool call), dry_run, report_spec_issue, preview — the backend may expose them
    with a prefix (e.g. mcp__pvg__write_file): always call the exact names in your tool list. Each round has a limited
    dry_run budget — think before you run; batch several fixes into one edit pass.
 2. Write/patch the code with write_file / edit_file. On a revision round, PATCH the

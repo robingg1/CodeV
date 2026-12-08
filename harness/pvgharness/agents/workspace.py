@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 import os
 import shutil
@@ -14,6 +15,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 MAX_READ = 200_000
+READ_SOFT_CAP = 120_000           # files larger than this return a slice hint instead of blowing 200k tool-result limits
 EDIT_FALLBACK = 3                 # [assist].edit_only: failed edits before one full write of the seed is allowed
 _SAVE_LOCK = threading.Lock()      # spec writing runs in a background thread next to the Coder
 
@@ -408,7 +410,8 @@ class WorkspaceTools:
     """File access scoped to one production folder; writes restricted to glob patterns.
     ``tools()`` returns plain callables, usable by any LLM backend."""
 
-    def __init__(self, root: Path, writable: Sequence[str], view: Optional[Dict[str, Path]] = None):
+    def __init__(self, root: Path, writable: Sequence[str], view: Optional[Dict[str, Path]] = None,
+                 read_cache: bool = False):
         """view: virtual path -> real path (Production.agent_view()). With a view the tools only see
         those entries, under their short names; without one, paths are relative to ``root``."""
         self.root = Path(root).resolve()
@@ -421,9 +424,43 @@ class WorkspaceTools:
         self.seeded_marker = ""
         self.failed_edits: Dict[str, int] = {}
         self.write_fallback: set = set()
+        self.read_cache_enabled = bool(read_cache)
+        self._read_cache: Dict[str, tuple] = {}  # norm -> (mtime_ns, size, sha1, n_lines)
 
     def tools(self) -> list:
-        return [self.list_files, self.read_file, self.write_file, self.edit_file]
+        return [self.list_files, self.read_file, self.write_file, self.edit_file, self.edit_batch]
+
+    def reset_read_cache(self) -> None:
+        self._read_cache.clear()
+
+    def _soft_cap(self) -> int:
+        raw = os.environ.get("PVG_READ_SOFT_CAP", "").strip()
+        if raw.isdigit():
+            return int(raw)
+        return READ_SOFT_CAP
+
+    def read_raw(self, path: str) -> str:
+        """Unfiltered read for host-side helpers (does not trigger read_cache or soft_cap)."""
+        try:
+            return self._resolve(path).read_text()
+        except Exception as e:  # noqa: BLE001
+            return f"ERROR: {e}"
+
+    def mark_read(self, path: str) -> None:
+        """Record a file already shown to the agent (e.g. inlined in the prompt) in the session read cache."""
+        if not self.read_cache_enabled:
+            return
+        try:
+            p = self._resolve(path)
+            st = p.stat()
+            data = p.read_text()
+            self._read_cache[self._norm(path)] = (
+                st.st_mtime_ns, st.st_size, hashlib.sha1(data.encode()).hexdigest(), data.count("\n") + 1)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _invalidate_read(self, path: str) -> None:
+        self._read_cache.pop(self._norm(path), None)
 
     @staticmethod
     def _norm(path: str) -> str:
@@ -480,15 +517,48 @@ class WorkspaceTools:
         except Exception as e:  # noqa: BLE001
             return f"ERROR: {e}"
 
-    def read_file(self, path: str) -> str:
-        """Read a text file from the production folder.
+    def read_file(self, path: str, offset: int = 0, limit: int = 0) -> str:
+        """Read a text file (or a 1-based line slice of it) from the production folder.
 
         Args:
-            path: e.g. "storyboard.md", "spec_test.py" or "shot_code/main.py".
+            path: e.g. "storyboard.md", "spec_test.py" or "shot_code/make_spec.py".
+            offset: optional 1-based starting line number (0 = from the beginning).
+            limit: optional max number of lines to return (0 = all lines within cap).
         """
         try:
             p = self._resolve(path)
+            if not p.is_file():
+                avail = self.list_files(".")
+                hint = "\nAvailable files:\n" + "\n".join(avail.splitlines()[:30]) if avail and not avail.startswith("ERROR:") else ""
+                return f"ERROR: {path} does not exist yet.{hint}"
+            st = p.stat()
+            norm = self._norm(path)
+            sliced = bool(offset and offset > 0) or bool(limit and limit > 0)
+            if self.read_cache_enabled and not sliced:
+                prev = self._read_cache.get(norm)
+                if prev is not None and prev[0] == st.st_mtime_ns and prev[1] == st.st_size:
+                    return (f"{path}: unchanged since your last read ({prev[1]} bytes, {prev[3]} lines). "
+                            "Pass offset/limit if you need to inspect a specific line range.")
             data = p.read_text()
+            if sliced:
+                lines = data.splitlines()
+                total = len(lines)
+                start = max(1, int(offset or 1))
+                end = min(total, start + int(limit) - 1) if limit and limit > 0 else total
+                chunk = "\n".join(lines[start - 1:end])
+                if len(chunk) > MAX_READ:
+                    chunk = chunk[:MAX_READ] + "\n…(truncated)"
+                return f"[{path} lines {start}-{end} of {total}]\n{chunk}"
+            cap = self._soft_cap()
+            if cap > 0 and len(data) > cap:
+                n_lines = data.count("\n") + 1
+                preview = data[:1200]
+                return (f"{path}: {len(data):,} chars ({n_lines} lines) — too large for one full read "
+                        f"(cap {cap:,} chars). Read a slice with read_file(path, offset=<1-based line>, limit=<lines>).\n"
+                        f"--- first 1200 chars ---\n{preview}\n…")
+            if self.read_cache_enabled:
+                self._read_cache[norm] = (
+                    st.st_mtime_ns, st.st_size, hashlib.sha1(data.encode()).hexdigest(), data.count("\n") + 1)
             return data if len(data) <= MAX_READ else data[:MAX_READ] + "\n…(truncated)"
         except Exception as e:  # noqa: BLE001
             return f"ERROR: {e}"
@@ -508,6 +578,7 @@ class WorkspaceTools:
             with _path_lock(p):
                 p.parent.mkdir(parents=True, exist_ok=True)
                 _atomic_write(p, content)
+            self._invalidate_read(path)
             return f"wrote {path} ({len(content)} chars)"
         except Exception as e:  # noqa: BLE001
             return f"ERROR: {e}"
@@ -558,6 +629,50 @@ class WorkspaceTools:
                     return (f"ERROR: `old` occurs {n} times in {path} (nothing was changed); it must occur exactly "
                             "once — include more surrounding lines to make it unique.")
                 _atomic_write(p, s.replace(old, new, 1))
+            self._invalidate_read(path)
             return f"edited {path}"
+        except Exception as e:  # noqa: BLE001
+            return f"ERROR: {e}"
+
+    def edit_batch(self, path: str, edits: list) -> str:
+        """Apply several exact `old -> new` edits to ONE file in a single call (atomic: if any edit fails,
+        nothing is written and the failing index is reported). Prefer this over repeated edit_file calls when
+        patching multiple places in the same file.
+
+        Args:
+            path: e.g. "shot_code/make_spec.py".
+            edits: list of {"old": "...", "new": "..."} dicts, applied sequentially.
+        """
+        try:
+            p = self._check_write(path)
+            if isinstance(edits, str):
+                try:
+                    edits = json.loads(edits)
+                except ValueError as e:
+                    return f"ERROR: edits is not valid JSON ({e})"
+            if not isinstance(edits, list) or not edits:
+                return "ERROR: edits must be a non-empty list of {'old': ..., 'new': ...}"
+            with _path_lock(p):
+                if not p.is_file():
+                    return f"ERROR: {path} does not exist; create it with write_file first"
+                s = p.read_text()
+                for idx, item in enumerate(edits):
+                    if not isinstance(item, dict) or "old" not in item or "new" not in item:
+                        return f"ERROR: edit[{idx}] must be a dict with 'old' and 'new' (nothing was changed)"
+                    old, new = str(item["old"]), str(item["new"])
+                    if not old:
+                        return f"ERROR: edit[{idx}] has empty `old` (nothing was changed)"
+                    n = s.count(old)
+                    if n == 0:
+                        self.failed_edits[self._norm(path)] = self.failed_edits.get(self._norm(path), 0) + 1
+                        return (f"ERROR: edit[{idx}] `old` text not found in {path} (nothing was changed). "
+                                "Re-read the relevant lines and check exact whitespace/indentation.")
+                    if n > 1:
+                        return (f"ERROR: edit[{idx}] `old` occurs {n} times in {path} (nothing was changed); "
+                                "include more surrounding lines to make it unique.")
+                    s = s.replace(old, new, 1)
+                _atomic_write(p, s)
+            self._invalidate_read(path)
+            return f"edited {path} ({len(edits)} edits applied)"
         except Exception as e:  # noqa: BLE001
             return f"ERROR: {e}"

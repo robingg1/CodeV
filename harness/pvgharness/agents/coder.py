@@ -153,22 +153,23 @@ def staging_risks(p) -> str:
 def camera_rules(text: str) -> str:
     """coder.md with the camera handed to the Coder (camera_owner = coder)."""
     return text.replace(_PINNED_CAMERA, CAMERAS_YOURS).replace("do not change focal or tilt.", "do not change focal.")
-# [assist].small_steps: coder.md's "think it all through, write it in one go" rules are replaced (default prompt
-# unchanged). Measured (paper_benchmark_v1_user_20261027, 263 Coder requests): a request's latency follows its
-# output tokens (r=0.93, ~13.5 s per 1k, mostly hidden thinking), not its input; the slowest requests are 20-33k
-# tokens of thinking before one 22 KB write_file, a spec/plan issue report or a first read; a dry_run is ~6 s.
+# [assist].coder-flash (formerly small_steps): coder.md's "think it all through, write it in one go" rules are
+# replaced (default prompt unchanged when off). A request's latency tracks output/thinking tokens (~13.5 s per 1k),
+# not input tokens; working in small verified steps avoids 20-50k token hidden-thinking spikes before one edit.
 _BATCH_RULE = "dry_run budget — think before you run; batch several fixes into one edit pass.\n"
-SMALL_STEPS_RULE = ("dry_run budget, but a dry_run is cheap (seconds) and long silent deliberation is not: work in\n"
-                    "   small steps (see WORK IN SMALL STEPS below).\n")
+CODER_FLASH_RULE = ("dry_run budget, but a dry_run is cheap (seconds) and long silent deliberation is not: work in\n"
+                    "   small steps (see CODER FLASH / WORK IN SMALL STEPS below).\n")
+SMALL_STEPS_RULE = CODER_FLASH_RULE
 _ONE_GO_RULE = ("Speed matters (the take has a time budget): write the complete scene in ONE write_file (or edits to the seed),\n"
                 "use pvgkit\nhelpers instead of hand-rolled maths, loop over procedural set pieces, and fix several failures per\n"
                 "edit pass. Never spend more than one dry_run on cosmetic tweaks.\n")
-SMALL_STEPS = (
-    "WORK IN SMALL STEPS (the take has a time budget, and your time is what you think and write, ~13 s per 1000\n"
-    "tokens; a dry_run takes seconds). Do not plan the whole scene in your head before the first tool call:\n"
+CODER_FLASH = (
+    "CODER FLASH / WORK IN SMALL STEPS (the take has a time budget, and your time is what you think and write, ~13 s per\n"
+    "1000 tokens; a dry_run takes seconds). Do not plan the whole scene in your head before the first tool call:\n"
     "- Start with a call: read what you need, then make the FIRST change (the main person's performance in the first\n"
-    "  shot, the set boxes, ...) and dry_run it. Then the next part. One part per write_file / edit_file — keep each\n"
-    "  under ~150 lines (a new module grows by edit_file, not by one 20 KB write_file); one dry_run per part.\n"
+    "  shot, the set boxes, ...) and dry_run it. Then the next part. One part per write_file / edit_batch / edit_file —\n"
+    "  keep each under ~150 lines (a new module grows by edit_batch/edit_file, not by one 20 KB write_file); one dry_run\n"
+    "  per part.\n"
     "- Let dry_run do the arithmetic: put a value in, read the trace / SHOT CHECK / spec result, adjust. Do not\n"
     "  derive geometry, frame numbers or camera angles at length in your head when a dry_run measures them.\n"
     "- On failures: fix the first error / the most important failing test, dry_run, look again — do not try to\n"
@@ -177,7 +178,9 @@ SMALL_STEPS = (
     "  would be right. Report what you see and continue; do not re-derive the plan.\n"
     "- Use pvgkit helpers instead of hand-rolled maths, loop over procedural set pieces, and never spend more than one\n"
     "  dry_run on cosmetic tweaks.\n")
-SMALL_STEPS_DRY_RUNS = 12      # minimum dry_run budget per round under small_steps
+SMALL_STEPS = CODER_FLASH
+CODER_FLASH_DRY_RUNS = 12      # minimum dry_run budget per round under coder-flash
+SMALL_STEPS_DRY_RUNS = CODER_FLASH_DRY_RUNS
 _TIME_ONE_GO = "Write the whole scene in one go, dry_run, fix in batches — be fast."
 _TIME_SMALL = "Small steps: one part, dry_run, next part — be fast."
 
@@ -398,9 +401,13 @@ def _simple_note(p, ir) -> str:
     return "\n\n" + note if note else ""
 
 
-def small_steps_rules(text: str) -> str:
-    """coder.md with the one-go / batch rules replaced by small write-or-edit + dry_run steps ([assist].small_steps)."""
-    return text.replace(_BATCH_RULE, SMALL_STEPS_RULE).replace(_ONE_GO_RULE, SMALL_STEPS)
+def coder_flash_rules(text: str) -> str:
+    """coder.md with the one-go / batch rules replaced by small verified steps ([assist].coder-flash)."""
+    return text.replace(_BATCH_RULE, CODER_FLASH_RULE).replace(_ONE_GO_RULE, CODER_FLASH)
+
+
+coder_speed_rules = coder_flash_rules
+small_steps_rules = coder_flash_rules
 
 
 MAX_STEPS = 60
@@ -415,10 +422,10 @@ class Coder:
     def __init__(self, llm: LLMBackend, prod: Production, renderer: RenderBackend):
         self.llm, self.prod, self.renderer = llm, prod, renderer
         self.workspace = WorkspaceTools(prod.root, writable=["shot_code/*", "shot_code/**/*"],
-                                        view=prod.agent_view())
+                                        view=prod.agent_view(), read_cache=True)
         self.budget = int(config.setting("production", "dry_run_budget", 10, "PVG_DRY_RUN_BUDGET"))
-        if assist.enabled("small_steps"):
-            self.budget = max(self.budget, SMALL_STEPS_DRY_RUNS)
+        if assist.enabled("coder-flash"):
+            self.budget = max(self.budget, CODER_FLASH_DRY_RUNS)
         self.preview_budget = int(config.setting("production", "preview_budget", 4, "PVG_PREVIEW_BUDGET"))
         self.inspect_budget = int(config.setting("body_inspector", "coder_budget", 2, "PVG_BODY_INSPECTOR_BUDGET"))
         self.inspections = 0
@@ -441,8 +448,8 @@ class Coder:
             .replace("{ENTRY}", r.entry_file).replace("{LANGUAGE}", r.language) \
             .replace("{RENDER_API}", r.api_doc()) \
             .replace("{MOTION_PRIOR}", prior_block(self.prod))
-        if assist.enabled("small_steps"):
-            text = small_steps_rules(text)
+        if assist.enabled("coder-flash"):
+            text = coder_flash_rules(text)
         if config.plan_advice():
             text = advice_rules(text)
         if simplify_extras():
@@ -752,25 +759,46 @@ class Coder:
 
     def _body_followup(self, session: dict, tools: list, timeout) -> str:
         """End of round: if the current code was not already found OK, look once; on [fix] findings give the
-        same Coder session one more turn to fix them (not a new round, no render in between)."""
+        same Coder session one bounded follow-up turn (capped steps, dry_runs, wall time, and total follow-ups
+        per production so it cannot expand 3 rounds into 6 full rounds)."""
         from . import body_inspector
 
         p = self.prod
+        max_followups = int(config.setting("body_inspector", "followup_max_per_run", 1,
+                                           "PVG_BODY_INSPECTOR_MAX_FOLLOWUPS"))
+        done_followups = sum(1 for h in (p.history or [])
+                             if h.get("who") == "coder" and h.get("what") == "body inspector follow-up")
+        if max_followups <= 0 or done_followups >= max_followups:
+            return ""
         if not body_inspector.applies(p) or self.body_ok_hash == self._code_hash() or self._round_left() < 240:
             return ""
         res = self._inspect(f"r{p.round}_gate")
         if res is None or res["ok"]:
             return ""
-        p.log("coder", "body inspector follow-up", findings=res["findings"][:8])
-        task = (res["text"] + "\n\nThe take is NOT rendered yet. Fix every [fix] item above in shot_code/ (patch, do "
-                "not rewrite what works), dry_run until clean, optionally inspect_body() once more, then write your "
-                "final summary.")
+        max_steps = max(4, int(config.setting("body_inspector", "followup_max_steps", 15,
+                                              "PVG_BODY_INSPECTOR_FOLLOWUP_STEPS")))
+        extra_dry = max(1, int(config.setting("body_inspector", "followup_dry_runs", 2,
+                                              "PVG_BODY_INSPECTOR_FOLLOWUP_DRY_RUNS")))
+        max_sec = max(60.0, float(config.setting("body_inspector", "followup_timeout", 300,
+                                                 "PVG_BODY_INSPECTOR_FOLLOWUP_TIMEOUT")))
+        p.log("coder", "body inspector follow-up", findings=res["findings"][:8],
+              followup_n=done_followups + 1, max_followups=max_followups,
+              max_steps=max_steps, extra_dry_runs=extra_dry, max_seconds=max_sec)
+        task = (res["text"] + f"\n\nThe take is NOT rendered yet. Fix every [fix] item above in shot_code/ "
+                f"(targeted patches, prefer edit_batch; do not rewrite what works). Budget: at most {extra_dry} "
+                f"dry_run(s) and {max_steps} steps — dry_run until clean, then write your final summary.")
+        saved = (self.budget, self.preview_budget, self.inspect_budget)
         try:
-            return self.llm.run_agent(self.system, task, tools, session=session, max_steps=MAX_STEPS,
-                                      timeout=max(60.0, min(timeout or 1e9, self._round_left() - 30)),
+            self.budget = min(self.budget, self.dry_runs + extra_dry)
+            self.preview_budget = self.previews
+            self.inspect_budget = min(self.inspect_budget, self.inspections + 1)
+            return self.llm.run_agent(self.system, task, tools, session=session, max_steps=max_steps,
+                                      timeout=max(60.0, min(timeout or 1e9, self._round_left() - 30, max_sec)),
                                       images=[res["image"]])
         except Exception as e:  # noqa: BLE001 — the code on disk is still rendered and reviewed
             return f"(body follow-up stopped: {type(e).__name__}: {e})"
+        finally:
+            self.budget, self.preview_budget, self.inspect_budget = saved
 
     def amend_plan(self, changes: list, reason: str) -> str:
         """Change the control plan yourself when it is wrong in your scope: a person's root path / yaw, WHEN a motion
@@ -989,13 +1017,14 @@ class Coder:
                  or f.endswith("pose_knobs.json")]
         shown, skipped, total = [], [], 0
         for path in want:
-            txt = ws.read_file(path)
+            txt = ws.read_raw(path)
             if txt.startswith("ERROR:"):
                 continue
             if len(txt) > self.INLINE_MAX or total + len(txt) > self.INLINE_TOTAL:
                 skipped.append(f"{path} ({len(txt) // 1000} KB)")
                 continue
             total += len(txt)
+            ws.mark_read(path)
             shown.append(f"===== {path} =====\n{txt.rstrip()}")
         rest: Dict[str, List[str]] = {}
         for f in files:
@@ -1031,7 +1060,7 @@ class Coder:
             from ..intent.binding import coder_block
 
             self.workspace = WorkspaceTools(p.root, writable=["shot_code/*", "shot_code/**/*"],
-                                            view=p.agent_view(reference=True))
+                                            view=p.agent_view(reference=True), read_cache=True)
             g_block, g_crops = coder_block(p)
         tools = self.tools()
         has_preview = self.preview in tools
@@ -1054,6 +1083,8 @@ class Coder:
             parts.append(g_block)
         session = {} if self.new_session else p.session(self.role)
         resumed = bool(session.get("resume"))
+        if not resumed:
+            self.workspace.reset_read_cache()
         inline = self._inline_files(files) if (self.inline_files and not resumed) else ""
         if inline:
             parts.append(inline)
@@ -1115,7 +1146,7 @@ class Coder:
         self.round_deadline = time.time() + timeout if timeout else 0.0
         if p.deadline:
             parts.append(f"\nTIME BUDGET: about {(timeout or 0) / 60:.1f} minutes for this round. "
-                         + (_TIME_SMALL if assist.enabled("small_steps") else _TIME_ONE_GO))
+                         + (_TIME_SMALL if assist.enabled("coder-flash") else _TIME_ONE_GO))
         has_inspect = self.inspect_body in tools
         parts.append("\nWork until dry_run() is clean and the spec passes" +
                      (", then preview() the keyframes and fix what you see" if has_preview else "") +

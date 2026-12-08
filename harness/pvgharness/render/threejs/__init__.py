@@ -16,6 +16,7 @@ WebGL: GPU (ANGLE/EGL) or SwiftShader, ``[render.threejs].gl = auto | gpu | swif
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -200,7 +201,7 @@ class ThreeJSBackend(RenderBackend):
     def node(self, code_dir: Path, out_dir: Path, mode: str, render: bool, timeout: float,
              channels: List[str], dsl_dir: Optional[Path] = None, extra: Optional[List[str]] = None):
         gl = str(config.setting("render.threejs", "gl", "auto", "PVG_THREEJS_GL"))
-        workers = int(config.setting("render.threejs", "workers", 4, "PVG_THREEJS_WORKERS"))
+        workers = int(config.setting("render.threejs", "workers", 1, "PVG_THREEJS_WORKERS"))
         cmd = [_node() or "node", str(RUNNER), "--code", str(code_dir), "--out", str(out_dir), "--mode", mode,
                "--gl", gl, "--workers", str(workers), "--channels", ",".join(channels),
                "--opts", json.dumps(page_opts())] + ([] if render else ["--dry"])
@@ -224,6 +225,10 @@ class ThreeJSBackend(RenderBackend):
         if not status:
             status = {"ok": False, "stage": "launch", "error": se.strip().splitlines()[-1] if se.strip() else "runner failed",
                       "traceback": se[-4000:] or so[-4000:]}
+        gl = str(status.get("gl") or "")
+        if gl.lower().startswith("swiftshader"):
+            logging.getLogger("pvg.render.threejs").warning(
+                "threejs rendered with SwiftShader (CPU software WebGL): %s (out=%s)", gl, out_dir.name)
         return RunResult(ok=rc == 0 and status.get("ok", False), returncode=rc, out_dir=out_dir, status=status,
                          stdout_tail="\n".join(so.splitlines()[-40:]), stderr_tail="\n".join(se.splitlines()[-60:]),
                          elapsed=time.time() - t0)
